@@ -4,6 +4,7 @@ import { EMPTY_OBJECT, shallowClonePojo } from '@sequelize/utils';
 import defaults from 'lodash/defaults';
 import isPlainObject from 'lodash/isPlainObject';
 import map from 'lodash/map';
+import mapValues from 'lodash/mapValues';
 import retry from 'retry-as-promised';
 import { AbstractConnectionManager } from './abstract-dialect/connection-manager.js';
 import { AbstractDialect } from './abstract-dialect/dialect.js';
@@ -354,6 +355,14 @@ Use Sequelize#query if you wish to use replacements.`);
       options.searchPath = 'DEFAULT';
     }
 
+    const toBindableRawValue = value => {
+      if (value instanceof Date && Number.isNaN(value.getTime())) {
+        this.normalizeDataType(DataTypes.DATE).validate(value);
+      }
+
+      return this.dialect.toBindableRawValue(value);
+    };
+
     const checkTransaction = () => {
       if (options.transaction && options.transaction.finished && !options[COMPLETES_TRANSACTION]) {
         const error = new Error(
@@ -389,7 +398,12 @@ Use Sequelize#query if you wish to use replacements.`);
         await this.hooks.runAsync('beforeQuery', options, query);
         checkTransaction();
 
-        return await query.run(sql, bindParameters);
+        // "beforeQuery" can change the bind parameters, so they are converted after it
+        const convertedBindParameters = Array.isArray(bindParameters)
+          ? bindParameters.map(toBindableRawValue)
+          : bindParameters && mapValues(bindParameters, toBindableRawValue);
+
+        return await query.run(sql, convertedBindParameters);
       } finally {
         try {
           await this.hooks.runAsync('afterQuery', options, query);
