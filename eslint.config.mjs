@@ -52,9 +52,6 @@ const ephysPreset = basePreset(import.meta.dirname).map(config => {
   return result;
 });
 
-const legacyJsTestsFile = 'packages/core/test/legacy-js-tests.json';
-const legacyJsTests = readTestFileList(legacyJsTestsFile);
-
 const legacyThisTestsFile = 'packages/core/test/legacy-this-tests.json';
 const legacyThisTests = readTestFileList(legacyThisTestsFile);
 
@@ -361,7 +358,6 @@ export default [
   },
   {
     files: ['packages/**/*.test.js'],
-    ignores: legacyJsTests,
     // prevents disabling the rule below with an eslint-disable comment
     linterOptions: {
       noInlineConfig: true,
@@ -371,7 +367,7 @@ export default [
         'error',
         {
           selector: 'Program',
-          message: `Write new tests in TypeScript. Only the legacy files listed in ${legacyJsTestsFile} may remain in JavaScript.`,
+          message: 'Write tests in TypeScript.',
         },
       ],
     },
